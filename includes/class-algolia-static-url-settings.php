@@ -1,35 +1,66 @@
 <?php
+/**
+ * 設定ページ（公開URLの入力）を提供するクラス。
+ *
+ * @package NExT_Algolia_Static_URL_Rewrite
+ */
+
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Settings API を用いて公開URLの設定ページを登録するクラス。
+ */
 class Algolia_Static_URL_Settings {
 
+	/**
+	 * 公開URLを保存するオプション名。
+	 */
 	const OPTION_NAME = 'algolia_static_public_url';
-	const MENU_SLUG   = 'next-algolia-static-url-rewrite';
 
+	/**
+	 * 設定ページのスラッグ（設定グループ名を兼ねる）。
+	 */
+	const MENU_SLUG = 'next-algolia-static-url-rewrite';
+
+	/**
+	 * 管理画面用のフックを登録する。
+	 *
+	 * @return void
+	 */
 	public function register(): void {
-		add_action( 'admin_menu', [ $this, 'add_menu' ] );
-		add_action( 'admin_init', [ $this, 'register_settings' ] );
+		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_init', array( $this, 'register_settings' ) );
 	}
 
+	/**
+	 * 設定メニューにページを追加する。
+	 *
+	 * @return void
+	 */
 	public function add_menu(): void {
 		add_options_page(
 			__( 'NExT Algolia Static URL Rewrite', 'next-algolia-static-url-rewrite' ),
 			__( 'NExT Algolia Static URL', 'next-algolia-static-url-rewrite' ),
 			'manage_options',
 			self::MENU_SLUG,
-			[ $this, 'render_page' ]
+			array( $this, 'render_page' )
 		);
 	}
 
+	/**
+	 * 設定項目・セクション・フィールドを登録する。
+	 *
+	 * @return void
+	 */
 	public function register_settings(): void {
 		register_setting(
 			self::MENU_SLUG,
 			self::OPTION_NAME,
-			[
+			array(
 				'type'              => 'string',
-				'sanitize_callback' => [ $this, 'sanitize_url' ],
+				'sanitize_callback' => array( $this, 'sanitize_url' ),
 				'default'           => '',
-			]
+			)
 		);
 
 		add_settings_section(
@@ -42,7 +73,7 @@ class Algolia_Static_URL_Settings {
 		add_settings_field(
 			self::OPTION_NAME,
 			__( '公開URL', 'next-algolia-static-url-rewrite' ),
-			[ $this, 'render_url_field' ],
+			array( $this, 'render_url_field' ),
 			self::MENU_SLUG,
 			'algolia_static_url_main'
 		);
@@ -54,19 +85,24 @@ class Algolia_Static_URL_Settings {
 	 * 配列など文字列以外が送信された場合に TypeError で落ちないよう mixed で受け、
 	 * その場合は既存の値を維持する。
 	 *
-	 * @param mixed $value
+	 * @param mixed $value 送信された値。
 	 * @return string
 	 */
 	public function sanitize_url( $value ): string {
 		if ( ! is_string( $value ) ) {
 			return (string) get_option( self::OPTION_NAME, '' );
 		}
-		$url = esc_url_raw( trim( $value ), [ 'http', 'https' ] );
+		$url = esc_url_raw( trim( $value ), array( 'http', 'https' ) );
 		return untrailingslashit( $url );
 	}
 
+	/**
+	 * 公開URLの入力欄を出力する。
+	 *
+	 * @return void
+	 */
 	public function render_url_field(): void {
-		$value = get_option( self::OPTION_NAME, '' );
+		$value = (string) get_option( self::OPTION_NAME, '' );
 		printf(
 			'<input type="url" id="%1$s" name="%1$s" value="%2$s" class="regular-text" placeholder="https://www.example.com" />',
 			esc_attr( self::OPTION_NAME ),
@@ -85,6 +121,11 @@ class Algolia_Static_URL_Settings {
 		);
 	}
 
+	/**
+	 * 設定ページを出力する。
+	 *
+	 * @return void
+	 */
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;

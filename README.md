@@ -40,11 +40,62 @@ WordPress 動作URL (home_url)  →  設定画面で入力した公開URL
 
 ```
 next-algolia-static-url-rewrite/
-├── next-algolia-static-url-rewrite.php   # エントリーポイント・依存チェック
-├── uninstall.php                         # プラグイン削除時のオプション削除
-└── includes/
-    ├── class-settings.php                # 設定ページ（Settings API）
-    └── class-url-rewriter.php            # URL置換ロジック
+├── next-algolia-static-url-rewrite.php            # エントリーポイント・依存チェック
+├── uninstall.php                                  # プラグイン削除時のオプション削除
+├── includes/
+│   ├── class-algolia-static-url-settings.php      # 設定ページ（Settings API）
+│   └── class-algolia-static-url-rewriter.php      # URL置換ロジック
+├── tests/
+│   ├── phpstan/bootstrap.php                      # PHPStan 用の定数定義
+│   └── phpunit/                                   # PHPUnit テスト
+├── composer.json                                  # 開発用依存（phpcs / PHPStan / PHPUnit）
+├── phpcs.xml.dist / phpstan.neon.dist / phpunit.xml.dist
+└── .github/workflows/                             # CI・リリース
+```
+
+## 開発
+
+コーディング規約は WordPress Coding Standards に準拠しています。設定は [phpcs.xml.dist](phpcs.xml.dist) を参照してください。
+静的解析には PHPStan（レベル8、WordPress のスタブは [szepeviktor/phpstan-wordpress](https://github.com/szepeviktor/phpstan-wordpress)）を使います。設定は [phpstan.neon.dist](phpstan.neon.dist) を参照してください。
+
+```sh
+composer install
+composer run phpcs
+composer run phpstan
+```
+
+### PHPUnit テストの実行
+
+WordPress コアのテストスイート（[wp-phpunit/wp-phpunit](https://github.com/wp-phpunit/wp-phpunit)）を Composer 経由で利用するため、wp-env（Docker）や `svn` は不要です。
+
+1. テスト用の MySQL データベースを用意する（既存の DB とは別の空データベースを1つ作成するだけでよい）。
+2. 以下の環境変数で DB 接続情報を指定して `composer run phpunit` を実行する。PHP には `mysqli` 拡張が必要です。
+
+```sh
+composer install
+WP_TESTS_DB_NAME=nasur_phpunit_test \
+WP_TESTS_DB_USER=root \
+WP_TESTS_DB_PASSWORD=root \
+WP_TESTS_DB_HOST=127.0.0.1 \
+composer run phpunit
+```
+
+| 環境変数 | 説明 | 省略時のデフォルト |
+|---|---|---|
+| `WP_TESTS_DB_NAME` | テスト用データベース名 | `nasur_phpunit_test` |
+| `WP_TESTS_DB_USER` | DB ユーザー | `root` |
+| `WP_TESTS_DB_PASSWORD` | DB パスワード | `root` |
+| `WP_TESTS_DB_HOST` | DB ホスト（`host:port` や `host:/path/to/socket.sock` 形式も可） | `127.0.0.1` |
+| `WP_TESTS_ABSPATH` | テストで読み込む WordPress 本体のパス（ABSPATH） | 本プラグイン自身のパスから自動算出（`wp-content/plugins/` 配下で開発している前提） |
+
+### CI / リリース
+
+- **CI**（`.github/workflows/ci.yml`）: `main` への push と pull request で、PHP 構文チェック（PHP 8.0 / 8.3 / 8.4）・phpcs・PHPStan・PHPUnit（PHP 8.0 / 8.2 / 8.3）・Plugin Check を実行します。
+- **リリース**（`.github/workflows/release.yml`）: `1.0.0` 形式のタグを push すると、プラグインヘッダーの `Version` と一致するか確認したうえで、配布用 zip（開発用ファイルを除外）を作成して GitHub Release に添付します。
+
+```sh
+git tag 1.0.0
+git push origin 1.0.0
 ```
 
 ## 技術仕様

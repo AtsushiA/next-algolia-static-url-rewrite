@@ -48,8 +48,20 @@ class Algolia_Static_URL_Settings {
 		);
 	}
 
-	public function sanitize_url( string $value ): string {
-		$url = esc_url_raw( trim( $value ) );
+	/**
+	 * 公開URLを http / https のみに限定してサニタイズする。
+	 *
+	 * 配列など文字列以外が送信された場合に TypeError で落ちないよう mixed で受け、
+	 * その場合は既存の値を維持する。
+	 *
+	 * @param mixed $value
+	 * @return string
+	 */
+	public function sanitize_url( $value ): string {
+		if ( ! is_string( $value ) ) {
+			return (string) get_option( self::OPTION_NAME, '' );
+		}
+		$url = esc_url_raw( trim( $value ), [ 'http', 'https' ] );
 		return untrailingslashit( $url );
 	}
 

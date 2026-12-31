@@ -1,0 +1,13 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 8
+	# 最低対応バージョン(8.0)の関数シグネチャで解析する。
+	phpVersion: 80000
+	paths:
+		- next-algolia-static-url-rewrite.php
+		- uninstall.php
+		- includes
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php

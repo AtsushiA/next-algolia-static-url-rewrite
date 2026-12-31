@@ -66,7 +66,7 @@ wp-search-with-algolia の `shared_attributes` フックを利用します。コ
 管理画面で「インデックスを再構築」
   → wp-search-with-algolia が algolia_post_shared_attributes フィルターを呼び出す
   → Algolia_Static_URL_Rewriter::rewrite_post_attrs() が実行される
-  → permalink の WordPress 動作URL を 公開URL に str_replace で置換
+  → permalink が WordPress 動作URL で始まる場合、その先頭部分を公開URLに置換
   → 置換済みデータが Algolia に送信される
 ```
 
@@ -79,7 +79,8 @@ wp-search-with-algolia の `shared_attributes` フックを利用します。コ
 ### 注意事項
 
 - 公開URLが未設定の場合、フックは登録されず置換は行われません
-- URL置換は `home_url()` を基準に `str_replace` で行います。WordPress の動作URLと公開URLのプロトコル（http/https）も含めて正確に一致させてください
+- URL置換は `home_url()` を基準に、URL の先頭一致（直後が `/`・`?`・`#` または終端）の場合のみ行います。プロトコル（http/https）も含めて正確に一致している必要があります
+- 公開URLには `http` / `https` のURLのみ保存できます
 - wp-search-with-algolia が無効な場合、管理画面に警告を表示します
 
 ## ライセンス

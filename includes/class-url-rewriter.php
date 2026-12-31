@@ -80,13 +80,25 @@ class Algolia_Static_URL_Rewriter {
 	}
 
 	/**
-	 * URL内の WordPress 動作URLを公開URLに置換する。
+	 * URL が WordPress 動作URLで始まる場合のみ、その先頭部分を公開URLに置換する。
+	 *
+	 * 文字列中の任意位置を置換すると、`https://wp.example.com.evil.test/` のような
+	 * 別ホストや、クエリ文字列に埋め込まれた URL まで書き換えてしまうため、
+	 * 先頭一致かつ直後がパス・クエリ・フラグメントの区切り（または終端）の場合に限定する。
 	 *
 	 * @param string $url
 	 * @return string
 	 */
 	private function replace( string $url ): string {
-		return str_replace( $this->wp_url, $this->public_url, $url );
+		$len = strlen( $this->wp_url );
+		if ( strncmp( $url, $this->wp_url, $len ) !== 0 ) {
+			return $url;
+		}
+		$next = substr( $url, $len, 1 );
+		if ( '' !== $next && ! in_array( $next, [ '/', '?', '#' ], true ) ) {
+			return $url;
+		}
+		return $this->public_url . substr( $url, $len );
 	}
 
 	/**
